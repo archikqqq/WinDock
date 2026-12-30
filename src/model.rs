@@ -19,6 +19,10 @@ pub struct Config {
     pub gap: i32,
     pub fullscreen: bool,
     pub tips: bool,
+    pub top: bool,
+    pub previews: bool,
+    pub blur: bool,
+    pub taskbar: bool,
 }
 impl Default for Config {
     fn default() -> Self {
@@ -44,6 +48,10 @@ impl Default for Config {
             gap: 16,
             fullscreen: true,
             tips: true,
+            top: false,
+            previews: true,
+            blur: true,
+            taskbar: false,
         }
     }
 }
@@ -66,7 +74,7 @@ pub fn supported(p: &str, icons: bool) -> bool {
         .unwrap_or("")
         .to_ascii_lowercase();
     if icons {
-        matches!(ext.as_str(), "png" | "ico")
+        matches!(ext.as_str(), "png" | "ico" | "svg")
     } else {
         matches!(ext.as_str(), "lnk" | "exe")
     }

@@ -22,4 +22,6 @@ use model::*;
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
 }
+mod shell;
+const TRAY: u32 = WM_APP + 10;
 fn main() {}
