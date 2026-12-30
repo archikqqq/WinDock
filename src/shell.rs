@@ -184,6 +184,17 @@ pub unsafe fn startup(set: Option<bool>) -> bool {
 }
 pub fn media(action: usize) -> Option<String> {
     use windows::Media::Control::GlobalSystemMediaTransportControlsSessionManager as Sessions;
+    use windows::Win32::System::WinRT::{RoInitialize, RoUninitialize, RO_INIT_MULTITHREADED};
+    unsafe {
+        RoInitialize(RO_INIT_MULTITHREADED).ok()?;
+    }
+    struct Apartment;
+    impl Drop for Apartment {
+        fn drop(&mut self) {
+            unsafe { RoUninitialize() }
+        }
+    }
+    let _apartment = Apartment;
     let s = Sessions::RequestAsync()
         .ok()?
         .join()
@@ -256,6 +267,7 @@ pub unsafe fn hide_taskbar() -> bool {
     }
     if std::process::Command::new(exe)
         .args(["--restore", &std::process::id().to_string()])
+        .args(std::env::args().filter(|a| a == "--qa"))
         .creation_flags(0x08000000)
         .spawn()
         .is_err()
@@ -309,4 +321,38 @@ pub fn import_icon(path: &str) -> Option<String> {
     let out = appfile(&format!("icon-{}.png", h.finish()));
     map.save_png(&out).ok()?;
     Some(out.to_string_lossy().into())
+}
+pub unsafe fn paste(hwnd: HWND) -> Option<String> {
+    use windows_sys::Win32::System::{DataExchange::*, Memory::*};
+    if OpenClipboard(hwnd) == 0 {
+        return None;
+    }
+    let h = GetClipboardData(13);
+    let mut result = None;
+    if !h.is_null() {
+        let p = GlobalLock(h) as *const u16;
+        if !p.is_null() {
+            let raw = std::slice::from_raw_parts(p, (GlobalSize(h) / 2).min(128));
+            result = Some(String::from_utf16_lossy(
+                raw.split(|c| *c == 0).next().unwrap_or_default(),
+            ));
+            GlobalUnlock(h);
+        }
+    }
+    CloseClipboard();
+    result
+}
+#[test]
+fn local_pack() {
+    let mut fileset = vec![];
+    if Path::new("WhiteSur").exists() {
+        files(Path::new("WhiteSur"), 7, true, &mut fileset);
+        assert!(!fileset.is_empty());
+        for p in &fileset {
+            assert!(import_icon(p).is_some(), "{}", name(p));
+        }
+    }
+    let p = appfile("unsafe.svg");
+    fs::write(&p, "<svg><script>alert()</script></svg>").unwrap();
+    assert!(import_icon(p.to_str().unwrap()).is_none());
 }

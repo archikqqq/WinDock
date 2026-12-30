@@ -18,6 +18,7 @@ pub struct App {
     pub key: bool,
     pub paused: bool,
     pub full: bool,
+    pub foreground: HWND,
     pub hidden: bool,
     pub last: Instant,
     pub pos: POINT,
@@ -97,9 +98,11 @@ impl App {
         }
         let full = self.c.fullscreen && covered(&self.screen);
         let next = items(&self.c, &self.items);
-        if !force && self.full == full && next == self.items {
+        let fg = GetForegroundWindow();
+        if !force && fg == self.foreground && self.full == full && next == self.items {
             return;
         }
+        self.foreground = fg;
         self.full = full;
         self.no_tip();
         if next

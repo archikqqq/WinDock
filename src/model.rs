@@ -61,6 +61,14 @@ pub fn appfile(name: &str) -> PathBuf {
     )
     .join("VEXER")
     .join("WinDock");
+    if let Ok(exe) = std::env::current_exe() {
+        if exe.with_file_name("portable.flag").is_file() {
+            p = exe.with_file_name("data");
+        }
+    }
+    if cfg!(test) {
+        p = std::env::temp_dir().join(format!("WinDock-tests-{}", std::process::id()));
+    }
     if std::env::args().any(|a| a == "--qa") {
         p.push("QA")
     }
@@ -356,4 +364,18 @@ mod tests {
         assert_eq!(c.size, 48);
         assert_eq!(c.lang("р", "e"), "р");
     }
+}
+#[test]
+fn recover_corrupt_profile() {
+    let mut c = Config {
+        size: 56,
+        english: true,
+        ..Config::default()
+    };
+    c.save().unwrap();
+    c.size = 40;
+    c.save().unwrap();
+    assert_eq!(Config::load().size, 40);
+    fs::write(appfile("settings.json"), b"{").unwrap();
+    assert_eq!(Config::load().size, 56);
 }

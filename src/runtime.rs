@@ -185,6 +185,7 @@ pub unsafe fn run() {
         key: false,
         paused: false,
         full: false,
+        foreground: null_mut(),
         hidden: false,
         last: Instant::now(),
         pos: POINT::default(),
@@ -226,7 +227,9 @@ pub unsafe fn run() {
     DragAcceptFiles(dock, 1);
     let hotkey = RegisterHotKey(dock, 1, MOD_ALT | MOD_NOREPEAT, VK_OEM_2 as _) != 0;
     a.update(true);
-    if args.iter().any(|a| a == "--settings") {
+    if args.iter().any(|a| a == "--center") {
+        a.show(3);
+    } else if args.iter().any(|a| a == "--settings") {
         a.show(1);
     }
     let mut msg = MSG::default();
@@ -390,6 +393,18 @@ pub unsafe fn run() {
                     }
                 }
                 WM_CHAR if h == sheet && a.view == 2 => {
+                    if w == 22 {
+                        if let Some(text) = shell::paste(sheet) {
+                            a.query.extend(
+                                text.chars()
+                                    .filter(|c| !c.is_control())
+                                    .take(128usize.saturating_sub(a.query.len())),
+                            );
+                            a.sel = 0;
+                            a.paint_sheet()
+                        }
+                        continue;
+                    }
                     if let Some(ch) = char::from_u32(w as u32).filter(|c| !c.is_control()) {
                         if a.query.len() < 128 {
                             a.query.push(ch);

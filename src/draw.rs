@@ -73,7 +73,26 @@ impl Icon {
         ) != 0
             && !info.hIcon.is_null()
         {
-            GdipCreateBitmapFromHICON(info.hIcon, &mut b);
+            let surface = Surface::new(64, 64, 1.);
+            GdipFlush(surface.g, 1);
+            if DrawIconEx(
+                surface.dc,
+                0,
+                0,
+                info.hIcon,
+                64,
+                64,
+                0,
+                null_mut(),
+                DI_NORMAL,
+            ) != 0
+            {
+                GdiFlush();
+                GdipCloneBitmapAreaI(0, 0, 64, 64, 0xe200b, surface.image, &mut b);
+            }
+            if b.is_null() {
+                GdipCreateBitmapFromHICON(info.hIcon, &mut b);
+            }
             DestroyIcon(info.hIcon);
         }
         Self(b)
