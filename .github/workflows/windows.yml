@@ -1,0 +1,18 @@
+name: Windows
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup default stable
+      - run: cargo fmt --check
+      - run: cargo test --locked --release
+      - run: cargo build --locked --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WinDock-x64
+          path: target/release/windock.exe
+          if-no-files-found: error

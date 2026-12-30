@@ -1,0 +1,15 @@
+/target/
+/dist/
+/Figma/
+/WhiteSur/
+WinDock-Telegram.png
+DESIGN.md
+RESEARCH.md
+PLAN.md
+*.log
+*.pdb
+*.png
+*.zip
+*.exe
+*.local.*
+*.tmp
