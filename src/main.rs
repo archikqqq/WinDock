@@ -24,4 +24,12 @@ fn wide(s: &str) -> Vec<u16> {
 }
 mod shell;
 const TRAY: u32 = WM_APP + 10;
-fn main() {}
+mod runtime;
+use runtime::*;
+mod dock;
+use dock::*;
+mod actions;
+mod ui;
+fn main() {
+    unsafe { runtime::run() }
+}

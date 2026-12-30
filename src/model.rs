@@ -255,11 +255,14 @@ pub unsafe fn items(cfg: &Config, old: &[Item]) -> Vec<Item> {
     }];
     for p in &cfg.pins {
         v.push(Item {
-            path: p.clone(),
+            path: shell::shortcut(p),
             wins: vec![],
         })
     }
     EnumWindows(Some(collect), (&mut v as *mut Vec<Item>) as isize);
+    for (item, path) in v.iter_mut().skip(1).zip(&cfg.pins) {
+        item.path = path.clone();
+    }
     v[cfg.pins.len() + 1..].sort_by_key(|i| {
         old.iter()
             .position(|o| o.path == i.path)
